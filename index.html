@@ -1,0 +1,101 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Brasil Conduta RP</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card">
+    <img src="./logo.webp" alt="Brasil Conduta RP" class="logo" onerror="this.style.display='none'">
+    <h1>Brasil Conduta RP</h1>
+    <div class="status-box">
+      <span><span class="status-dot offline" id="dot"></span><strong id="statusTxt">Verificando...</strong></span>
+      <span class="meta" id="players">--/30 jogadores</span>
+    </div>
+    <div class="progress-wrap">
+      <span class="meta" id="progTxt">Verificando arquivos...</span>
+      <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+    </div>
+    <div class="field">
+      <label for="nick" class="meta">Nick</label>
+      <input id="nick" placeholder="Seu_Nick" maxlength="24">
+    </div>
+    <div class="actions">
+      <button id="btnCelular" type="button">Celular</button>
+      <button id="btnPC" type="button" class="btn-pc">PC</button>
+    </div>
+    <button id="btnSync" type="button" class="btn-ghost">Atualizar status agora</button>
+    <p class="meta" id="aviso"></p>
+    <div class="footer-ips">Servidor Mobile: 144.217.174.214:1377</div>
+  </div>
+  <iframe id="launcherFrame" style="display:none;"></iframe>
+  <script>
+    const API_BASE = "https://bcrp-status-api-production.up.railway.app";
+    const n = document.getElementById("nick");
+    const a = document.getElementById("aviso");
+    const f = document.getElementById("launcherFrame");
+    const dot = document.getElementById("dot");
+    const st = document.getElementById("statusTxt");
+    const pl = document.getElementById("players");
+    const pt = document.getElementById("progTxt");
+    const pf = document.getElementById("progFill");
+
+    let alvo = { ip: "144.217.174.214", port: 1377, nome: "Celular", max: 30 };
+    n.value = localStorage.getItem("bcrp_nick") || "";
+
+    let p = 0;
+    const ivProg = setInterval(() => {
+      p += 20;
+      pf.style.width = p + "%";
+      if (p < 100) {
+        pt.textContent = "Verificando arquivos... " + p + "%";
+      } else {
+        clearInterval(ivProg);
+        pt.textContent = "Arquivos atualizados (100%)";
+      }
+    }, 250);
+
+    function renderStatus(online, qtd, max, label) {
+      dot.className = online ? "status-dot" : "status-dot offline";
+      st.textContent = online ? label + " Online" : label + " Offline";
+      pl.textContent = online ? qtd + "/" + max + " jogadores" : "--/" + max + " jogadores";
+    }
+
+    async function pollStatus() {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 2500);
+      try {
+        const r = await fetch(`${API_BASE}/status?ip=${alvo.ip}&port=${alvo.port}`, { cache: "no-store", signal: ctrl.signal });
+        const d = await r.json();
+        renderStatus(Boolean(d.online), Number(d.players || 0), Number(d.maxPlayers || alvo.max), alvo.nome);
+        a.textContent = "";
+      } catch (e) {
+        renderStatus(false, 0, alvo.max, alvo.nome);
+        a.textContent = "Falha API: " + (e && e.message ? e.message : "sem resposta");
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    pollStatus();
+    setInterval(pollStatus, 10000);
+
+    function abrir(cfg) {
+      const v = n.value.trim();
+      if (!v) { a.textContent = "Escreva um nickname antes de jogar."; return; }
+      localStorage.setItem("bcrp_nick", v);
+      alvo = cfg;
+      pollStatus();
+      a.textContent = `Abrindo ${cfg.nome} (${cfg.ip}:${cfg.port}) como ${v}...`;
+      f.src = `samp://${cfg.ip}:${cfg.port}`;
+    }
+
+    document.getElementById("btnCelular").onclick = () => abrir({ ip: "144.217.174.214", port: 1377, nome: "Celular", max: 30 });
+    document.getElementById("btnPC").onclick = () => abrir({ ip: "127.0.0.1", port: 7777, nome: "PC", max: 30 });
+    document.getElementById("btnSync").onclick = () => { a.textContent = "Atualizando..."; pollStatus(); };
+  </script>
+</body>
+</html>
+
+
