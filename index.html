@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -26,6 +26,12 @@
       <button id="btnPC" type="button" class="btn-pc">PC</button>
     </div>
     <button id="btnSync" type="button" class="btn-ghost">Atualizar status agora</button>
+    <a href="https://play.google.com/store/apps/details?id=ru.unisamp_mobile.launcher"
+       target="_blank"
+       rel="noopener noreferrer"
+       style="display:block; margin-top:10px; padding:12px; background:#2563eb; color:#fff; text-align:center; border-radius:8px; text-decoration:none; font-weight:bold;">
+      Não tem o jogo? Baixar SA-MP Mobile
+    </a>
     <p class="meta" id="aviso"></p>
     <div class="footer-ips">Servidor Mobile: 144.217.174.214:1377</div>
   </div>
@@ -87,8 +93,20 @@
       localStorage.setItem("bcrp_nick", v);
       alvo = cfg;
       pollStatus();
-      a.textContent = `Abrindo ${cfg.nome} (${cfg.ip}:${cfg.port}) como ${v}...`;
-      f.src = `samp://${cfg.ip}:${cfg.port}`;
+
+      const endereco = `${cfg.ip}:${cfg.port}`;
+      navigator.clipboard?.writeText(endereco).catch(() => {});
+
+      if (cfg.nome === "Celular") {
+        a.textContent = `IP ${endereco} copiado. Tentando abrir ${cfg.nome} como ${v}...`;
+        window.location.href = `intent://${endereco}#Intent;scheme=samp;end`;
+        setTimeout(() => {
+          f.src = `samp://${endereco}`;
+        }, 900);
+      } else {
+        a.textContent = `Abrindo ${cfg.nome} (${endereco}) como ${v}...`;
+        f.src = `samp://${endereco}`;
+      }
     }
 
     document.getElementById("btnCelular").onclick = () => abrir({ ip: "144.217.174.214", port: 1377, nome: "Celular", max: 30 });
@@ -97,5 +115,3 @@
   </script>
 </body>
 </html>
-
-
